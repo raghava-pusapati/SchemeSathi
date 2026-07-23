@@ -1,0 +1,4 @@
+Scheme: Dr. YSR Aarogyasri
+State: Andhra Pradesh
+Official Portal: https://www.ysraarogyasri.ap.gov.in
+Notes: Health care trust portal with scheme details, empanelled hospitals, and benefits.
