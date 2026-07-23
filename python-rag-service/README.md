@@ -18,7 +18,7 @@ pip install -r requirements.txt
 3. Create `.env` file:
 ```bash
 cp .env.example .env
-# Add your OpenAI API key
+# Add your Google Gemini API key
 ```
 
 4. Ingest documents:

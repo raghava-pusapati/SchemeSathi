@@ -10,12 +10,32 @@ const Profile = () => {
   const { user } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [profile, setProfile] = useState({
+    age: '',
+    state: '',
+    category: '',
+    annualIncome: '',
+    occupation: '',
+    gender: '',
+    phone: ''
+  });
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (user) {
       setName(user.name || '');
       setEmail(user.email || '');
+      if (user.profile) {
+        setProfile({
+          age: user.profile.age || '',
+          state: user.profile.state || '',
+          category: user.profile.category || '',
+          annualIncome: user.profile.annualIncome || '',
+          occupation: user.profile.occupation || '',
+          gender: user.profile.gender || '',
+          phone: user.profile.phone || ''
+        });
+      }
     }
   }, [user]);
 
@@ -24,7 +44,18 @@ const Profile = () => {
     setLoading(true);
 
     try {
-      await userAPI.updateProfile({ name });
+      await userAPI.updateProfile({ 
+        name,
+        profile: {
+          age: profile.age ? parseInt(profile.age) : null,
+          state: profile.state || null,
+          category: profile.category || null,
+          annualIncome: profile.annualIncome ? parseInt(profile.annualIncome) : null,
+          occupation: profile.occupation || null,
+          gender: profile.gender || null,
+          phone: profile.phone || null
+        }
+      });
       toast.success('Profile updated successfully!');
     } catch (error) {
       toast.error('Failed to update profile');
@@ -32,6 +63,40 @@ const Profile = () => {
       setLoading(false);
     }
   };
+
+  const states = [
+    'Andhra Pradesh',
+    'Arunachal Pradesh',
+    'Assam',
+    'Bihar',
+    'Chhattisgarh',
+    'Goa',
+    'Gujarat',
+    'Haryana',
+    'Himachal Pradesh',
+    'Jharkhand',
+    'Karnataka',
+    'Kerala',
+    'Madhya Pradesh',
+    'Maharashtra',
+    'Manipur',
+    'Meghalaya',
+    'Mizoram',
+    'Nagaland',
+    'Odisha',
+    'Punjab',
+    'Rajasthan',
+    'Sikkim',
+    'Tamil Nadu',
+    'Telangana',
+    'Tripura',
+    'Uttar Pradesh',
+    'Uttarakhand',
+    'West Bengal'
+  ];
+
+  const categories = ['General', 'SC', 'ST', 'OBC', 'EWS'];
+  const genders = ['Male', 'Female', 'Other'];
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -92,6 +157,128 @@ const Profile = () => {
                   />
                 </div>
                 <p className="text-xs text-gray-500 mt-1">Email cannot be changed</p>
+              </div>
+
+              {/* Demographic Information Section */}
+              <div className="pt-6 border-t">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                  Demographic Information
+                  <p className="text-sm font-normal text-gray-600 mt-1">
+                    Complete your profile for personalized scheme recommendations
+                  </p>
+                </h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Age
+                    </label>
+                    <input
+                      type="number"
+                      value={profile.age}
+                      onChange={(e) => setProfile({ ...profile, age: e.target.value })}
+                      className="input-field"
+                      placeholder="Your age"
+                      min="0"
+                      max="120"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Gender
+                    </label>
+                    <select
+                      value={profile.gender}
+                      onChange={(e) => setProfile({ ...profile, gender: e.target.value })}
+                      className="input-field"
+                    >
+                      <option value="">Select Gender</option>
+                      {genders.map((gender) => (
+                        <option key={gender} value={gender}>
+                          {gender}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      State
+                    </label>
+                    <select
+                      value={profile.state}
+                      onChange={(e) => setProfile({ ...profile, state: e.target.value })}
+                      className="input-field"
+                    >
+                      <option value="">Select State</option>
+                      {states.map((state) => (
+                        <option key={state} value={state}>
+                          {state}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Category
+                    </label>
+                    <select
+                      value={profile.category}
+                      onChange={(e) => setProfile({ ...profile, category: e.target.value })}
+                      className="input-field"
+                    >
+                      <option value="">Select Category</option>
+                      {categories.map((category) => (
+                        <option key={category} value={category}>
+                          {category}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Annual Income (₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={profile.annualIncome}
+                      onChange={(e) => setProfile({ ...profile, annualIncome: e.target.value })}
+                      className="input-field"
+                      placeholder="e.g., 300000"
+                      min="0"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Occupation
+                    </label>
+                    <input
+                      type="text"
+                      value={profile.occupation}
+                      onChange={(e) => setProfile({ ...profile, occupation: e.target.value })}
+                      className="input-field"
+                      placeholder="e.g., Farmer, Student, etc."
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Phone Number
+                    </label>
+                    <input
+                      type="tel"
+                      value={profile.phone}
+                      onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
+                      className="input-field"
+                      placeholder="10-digit mobile number"
+                      pattern="[0-9]{10}"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="flex justify-end">

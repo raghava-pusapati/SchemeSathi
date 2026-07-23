@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
 import rateLimit from 'express-rate-limit';
+import { connectDB } from './config/database.js';
 
 // Route imports
 import authRoutes from './routes/auth.js';
@@ -18,6 +19,9 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// Connect to MongoDB (fallback to in-memory if unavailable)
+connectDB();
 
 // Middleware
 app.use(helmet());
@@ -47,7 +51,8 @@ app.get('/api/health', (req, res) => {
   res.json({
     status: 'healthy',
     service: 'Government Scheme Backend API',
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
+    database: process.env.MONGODB_URI ? 'MongoDB' : 'In-Memory'
   });
 });
 

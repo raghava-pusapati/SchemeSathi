@@ -1,7 +1,7 @@
 """RAG pipeline for query answering with source attribution."""
 import logging
 from typing import List, Dict, Any, Optional
-from langchain_openai import ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain.prompts import ChatPromptTemplate
 from langchain.schema import HumanMessage, SystemMessage
 
@@ -11,11 +11,11 @@ logger = logging.getLogger(__name__)
 class RAGPipeline:
     """Retrieval-Augmented Generation pipeline."""
     
-    def __init__(self, vector_store_manager, openai_api_key: str, model: str = "gpt-3.5-turbo"):
+    def __init__(self, vector_store_manager, google_api_key: str, model: str = "gemini-1.5-flash"):
         """Initialize the RAG pipeline."""
         self.vector_store = vector_store_manager
-        self.llm = ChatOpenAI(
-            openai_api_key=openai_api_key,
+        self.llm = ChatGoogleGenerativeAI(
+            google_api_key=google_api_key,
             model=model,
             temperature=0.3
         )

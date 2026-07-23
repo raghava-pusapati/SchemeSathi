@@ -5,7 +5,8 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { body, validationResult } from 'express-validator';
-import { users } from '../data/users.js';
+import User from '../models/User.js';
+import { users } from '../data/users.js'; // Fallback for in-memory mode
 
 const router = express.Router();
 
@@ -34,26 +35,51 @@ router.post('/register', registerValidation, async (req, res) => {
   const { email, password, name } = req.body;
 
   try {
-    // Check if user already exists
+    // Try MongoDB first
+    if (User.db && User.db.readyState === 1) {
+      const existingUser = await User.findOne({ email });
+      if (existingUser) {
+        return res.status(400).json({ error: 'User already exists' });
+      }
+
+      const hashedPassword = await bcrypt.hash(password, 10);
+      const newUser = await User.create({
+        email,
+        password: hashedPassword,
+        name,
+        profile: {}
+      });
+
+      const token = jwt.sign(
+        { userId: newUser._id.toString(), email: newUser.email },
+        process.env.JWT_SECRET || 'your-secret-key',
+        { expiresIn: '7d' }
+      );
+
+      return res.status(201).json({
+        message: 'User registered successfully',
+        token,
+        user: { id: newUser._id, email: newUser.email, name: newUser.name }
+      });
+    }
+
+    // Fallback to in-memory
     if (users.find(u => u.email === email)) {
       return res.status(400).json({ error: 'User already exists' });
     }
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
-
-    // Create user
     const newUser = {
       id: users.length + 1,
       email,
       password: hashedPassword,
       name,
+      profile: {},
       createdAt: new Date()
     };
 
     users.push(newUser);
 
-    // Generate JWT
     const token = jwt.sign(
       { userId: newUser.id, email: newUser.email },
       process.env.JWT_SECRET || 'your-secret-key',
@@ -63,11 +89,7 @@ router.post('/register', registerValidation, async (req, res) => {
     res.status(201).json({
       message: 'User registered successfully',
       token,
-      user: {
-        id: newUser.id,
-        email: newUser.email,
-        name: newUser.name
-      }
+      user: { id: newUser.id, email: newUser.email, name: newUser.name }
     });
   } catch (error) {
     console.error('Registration error:', error);
@@ -88,19 +110,42 @@ router.post('/login', loginValidation, async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    // Find user
+    // Try MongoDB first
+    if (User.db && User.db.readyState === 1) {
+      const user = await User.findOne({ email });
+      if (!user) {
+        return res.status(401).json({ error: 'Invalid credentials' });
+      }
+
+      const isValidPassword = await bcrypt.compare(password, user.password);
+      if (!isValidPassword) {
+        return res.status(401).json({ error: 'Invalid credentials' });
+      }
+
+      const token = jwt.sign(
+        { userId: user._id.toString(), email: user.email },
+        process.env.JWT_SECRET || 'your-secret-key',
+        { expiresIn: '7d' }
+      );
+
+      return res.json({
+        message: 'Login successful',
+        token,
+        user: { id: user._id, email: user.email, name: user.name, profile: user.profile }
+      });
+    }
+
+    // Fallback to in-memory
     const user = users.find(u => u.email === email);
     if (!user) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    // Verify password
     const isValidPassword = await bcrypt.compare(password, user.password);
     if (!isValidPassword) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    // Generate JWT
     const token = jwt.sign(
       { userId: user.id, email: user.email },
       process.env.JWT_SECRET || 'your-secret-key',
@@ -110,11 +155,7 @@ router.post('/login', loginValidation, async (req, res) => {
     res.json({
       message: 'Login successful',
       token,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name
-      }
+      user: { id: user.id, email: user.email, name: user.name, profile: user.profile }
     });
   } catch (error) {
     console.error('Login error:', error);

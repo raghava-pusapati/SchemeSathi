@@ -10,6 +10,7 @@ const QueryPage = () => {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [useProfile, setUseProfile] = useState(true);
   const [filters, setFilters] = useState({
     state: '',
     category: '',
@@ -36,6 +37,7 @@ const QueryPage = () => {
         topK: filters.topK,
         state: filters.state || null,
         category: filters.category || null,
+        useProfile: useProfile,
       });
 
       setResult(response.data);
@@ -158,6 +160,20 @@ const QueryPage = () => {
                 </motion.div>
               )}
 
+              {/* Use Profile Toggle */}
+              <div className="flex items-center space-x-3 mb-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                <input
+                  type="checkbox"
+                  id="useProfile"
+                  checked={useProfile}
+                  onChange={(e) => setUseProfile(e.target.checked)}
+                  className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                />
+                <label htmlFor="useProfile" className="text-sm text-gray-700 cursor-pointer">
+                  Use my profile for personalized results (age, state, category, income, etc.)
+                </label>
+              </div>
+
               <div className="flex space-x-2">
                 <input
                   type="text"
@@ -205,8 +221,13 @@ const QueryPage = () => {
                 <div className="prose max-w-none text-gray-700 whitespace-pre-line">
                   {result.answer}
                 </div>
-                <div className="mt-4 text-sm text-gray-500">
-                  Retrieved {result.retrieved_chunks} relevant document chunks
+                <div className="mt-4 flex items-center justify-between text-sm text-gray-500">
+                  <span>Retrieved {result.retrieved_chunks} relevant document chunks</span>
+                  {result.usedProfile && (
+                    <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">
+                      ✓ Personalized with your profile
+                    </span>
+                  )}
                 </div>
               </div>
 

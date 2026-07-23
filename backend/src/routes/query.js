@@ -6,6 +6,7 @@ import axios from 'axios';
 import { body, validationResult } from 'express-validator';
 import { authenticate } from '../middleware/auth.js';
 import { queryHistory } from '../data/queries.js';
+import { users } from '../data/users.js';
 
 const router = express.Router();
 
@@ -13,7 +14,7 @@ const PYTHON_RAG_SERVICE_URL = process.env.PYTHON_RAG_SERVICE_URL || 'http://loc
 
 /**
  * POST /api/query/ask
- * Submit a query to the RAG system
+ * Submit a query to the RAG system with user context
  */
 router.post(
   '/ask',
@@ -22,7 +23,8 @@ router.post(
     body('query').trim().notEmpty().withMessage('Query is required'),
     body('topK').optional().isInt({ min: 1, max: 20 }),
     body('state').optional().trim(),
-    body('category').optional().trim()
+    body('category').optional().trim(),
+    body('useProfile').optional().isBoolean()
   ],
   async (req, res) => {
     const errors = validationResult(req);
@@ -30,16 +32,49 @@ router.post(
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { query, topK = 5, state, category } = req.body;
+    const { query, topK = 5, state, category, useProfile = true } = req.body;
     const userId = req.user.userId;
 
     try {
+      // Get user profile for context-aware queries
+      const user = users.find(u => u.id === userId);
+      const userProfile = user?.profile || {};
+
+      // Build enhanced query with user context
+      let enhancedQuery = query;
+      let contextInfo = {};
+
+      if (useProfile && userProfile) {
+        // Add user context to help RAG provide personalized answers
+        contextInfo = {
+          age: userProfile.age,
+          state: userProfile.state || state,
+          category: userProfile.category,
+          annualIncome: userProfile.annualIncome,
+          occupation: userProfile.occupation,
+          gender: userProfile.gender
+        };
+
+        // Enhance query with context
+        const contextParts = [];
+        if (userProfile.age) contextParts.push(`I am ${userProfile.age} years old`);
+        if (userProfile.state) contextParts.push(`from ${userProfile.state}`);
+        if (userProfile.category) contextParts.push(`belonging to ${userProfile.category} category`);
+        if (userProfile.annualIncome) contextParts.push(`with annual income of ₹${userProfile.annualIncome}`);
+        if (userProfile.occupation) contextParts.push(`working as ${userProfile.occupation}`);
+
+        if (contextParts.length > 0) {
+          enhancedQuery = `${query}\n\nUser Context: ${contextParts.join(', ')}.`;
+        }
+      }
+
       // Forward query to Python RAG service
       const response = await axios.post(`${PYTHON_RAG_SERVICE_URL}/query`, {
-        query,
+        query: enhancedQuery,
         top_k: topK,
-        state: state || null,
-        category: category || null
+        state: contextInfo.state || state || null,
+        category: category || null,
+        user_context: contextInfo
       }, {
         timeout: 30000 // 30 second timeout
       });
@@ -49,12 +84,18 @@ router.post(
         id: queryHistory.length + 1,
         userId,
         query,
+        enhancedQuery,
         answer: response.data.answer,
         sources: response.data.sources,
+        userContext: contextInfo,
         timestamp: new Date()
       });
 
-      res.json(response.data);
+      res.json({
+        ...response.data,
+        usedProfile: useProfile && Object.keys(contextInfo).length > 0,
+        userContext: contextInfo
+      });
     } catch (error) {
       console.error('Query error:', error.message);
       

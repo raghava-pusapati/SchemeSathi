@@ -49,7 +49,7 @@ def main():
     logger.info("Step 3: Creating vector store")
     vector_store_manager = VectorStoreManager(
         persist_directory=settings.vector_store_path,
-        openai_api_key=settings.openai_api_key,
+        google_api_key=settings.google_api_key,
         embedding_model=settings.embedding_model
     )
     

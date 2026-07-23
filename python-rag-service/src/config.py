@@ -9,11 +9,11 @@ class Settings(BaseSettings):
     """Application settings."""
     
     # API Keys
-    openai_api_key: str
+    google_api_key: str
     
     # Model Configuration
-    embedding_model: str = "text-embedding-3-small"
-    llm_model: str = "gpt-3.5-turbo"
+    embedding_model: str = "models/embedding-001"
+    llm_model: str = "gemini-1.5-flash"
     
     # Chunking Configuration
     chunk_size: int = 1000
@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     
     # Retrieval Configuration
     top_k: int = 5
-    similarity_threshold: float = 0.7
+    confidence_threshold: float = 0.6
     
     # Paths
     documents_base_path: Path = Path(__file__).parent.parent.parent / "gov_schemes_rag"

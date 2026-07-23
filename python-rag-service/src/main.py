@@ -8,7 +8,7 @@ import uvicorn
 
 from config import settings
 from vector_store import VectorStoreManager
-from rag_pipeline import RAGPipeline
+from enhanced_rag_pipeline import EnhancedRAGPipeline
 
 # Configure logging
 logging.basicConfig(
@@ -35,15 +35,25 @@ app.add_middleware(
 
 # Global instances
 vector_store_manager: Optional[VectorStoreManager] = None
-rag_pipeline: Optional[RAGPipeline] = None
+rag_pipeline: Optional[EnhancedRAGPipeline] = None
 
 
 # Request/Response models
+class UserContext(BaseModel):
+    age: Optional[int] = None
+    state: Optional[str] = None
+    category: Optional[str] = None
+    annualIncome: Optional[int] = None
+    occupation: Optional[str] = None
+    gender: Optional[str] = None
+
+
 class QueryRequest(BaseModel):
     query: str
     top_k: Optional[int] = 5
     state: Optional[str] = None
     category: Optional[str] = None
+    user_context: Optional[UserContext] = None
 
 
 class Source(BaseModel):
@@ -60,6 +70,9 @@ class QueryResponse(BaseModel):
     answer: str
     sources: List[Source]
     retrieved_chunks: int
+    confidence: float
+    method: str
+    threshold: float
 
 
 @app.on_event("startup")
@@ -72,7 +85,7 @@ async def startup_event():
     # Initialize vector store
     vector_store_manager = VectorStoreManager(
         persist_directory=settings.vector_store_path,
-        openai_api_key=settings.openai_api_key,
+        google_api_key=settings.google_api_key,
         embedding_model=settings.embedding_model
     )
     
@@ -82,9 +95,9 @@ async def startup_event():
         raise RuntimeError("Vector store not found")
     
     # Initialize RAG pipeline
-    rag_pipeline = RAGPipeline(
+    rag_pipeline = EnhancedRAGPipeline(
         vector_store_manager=vector_store_manager,
-        openai_api_key=settings.openai_api_key,
+        google_api_key=settings.google_api_key,
         model=settings.llm_model
     )
     
@@ -112,7 +125,7 @@ async def get_stats():
 
 @app.post("/query", response_model=QueryResponse)
 async def query_schemes(request: QueryRequest):
-    """Query government schemes using RAG."""
+    """Query government schemes using Enhanced RAG with confidence-based fallback."""
     if not rag_pipeline:
         raise HTTPException(status_code=503, detail="Service not initialized")
     
@@ -124,11 +137,17 @@ async def query_schemes(request: QueryRequest):
         if request.category:
             filters['category'] = request.category
         
-        # Execute RAG pipeline
+        # Convert user_context to dict
+        user_context_dict = None
+        if request.user_context:
+            user_context_dict = request.user_context.dict(exclude_none=True)
+        
+        # Execute Enhanced RAG pipeline
         result = rag_pipeline.query(
             query=request.query,
             top_k=request.top_k,
-            filters=filters if filters else None
+            filters=filters if filters else None,
+            user_context=user_context_dict
         )
         
         return QueryResponse(**result)
